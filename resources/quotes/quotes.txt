@@ -1,5 +1,0 @@
-"Hello!" - World
-"Hello there!" - Obi-Wan Kenobi
-"Do or do not, there is no try" - Yoda
-"You betrayed me!" - Anakin Skywalker
-"Engage!" - Jean-Luc Picard
