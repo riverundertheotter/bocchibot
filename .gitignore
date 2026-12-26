@@ -1,5 +1,7 @@
 target
 .env
 .vscode
-resources/images/*
-resources/quotes/*
+.resources/*
+*.db
+*.db-wal
+*.db-shm

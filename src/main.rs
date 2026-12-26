@@ -4,10 +4,14 @@ use std::fs::File;
 use std::io::{self, BufRead};
 use std::path::Path;
 use std::path::PathBuf;
+use std::str::FromStr;
 use std::time::Duration;
 use chrono::Utc;
 use dotenvy::dotenv;
 use rand::random_range;
+use sqlx::sqlite::SqlitePool;
+use sqlx::sqlite::SqliteConnectOptions;
+use sqlx::sqlite::SqliteJournalMode;
 
 use serenity::all::ChannelId;
 use serenity::async_trait;
@@ -18,7 +22,9 @@ use serenity::prelude::*;
 
 const BABY_EMOJIS: &[char] = &['🥹', '🥰', '👶', '🍼', '✨', '💖', '🧸', '😍'];
 
-struct Handler;
+struct Handler {
+    db: SqlitePool,
+}
 
 pub async fn send_message(id: ChannelId , ctx: &Context, reply: &str) {
     if let Err(why) = id.say(&ctx.http, reply).await {
@@ -249,8 +255,21 @@ async fn main() {
         | GatewayIntents::DIRECT_MESSAGES
         | GatewayIntents::MESSAGE_CONTENT;
 
+    let opts = SqliteConnectOptions::from_str("sqlite://bday.db")
+        .expect("ERROR: Could not initialize database.")
+        .create_if_missing(true)
+        .journal_mode(SqliteJournalMode::Wal)
+        .read_only(false);
+
+    // connect to db as a pool, rather than direct connection
+    let pool = SqlitePool::connect_with(opts).await.expect("ERROR: Could not create pool to database.");
+    sqlx::query("CREATE TABLE IF NOT EXISTS birthdays (discord_id TEXT PRIMARY KEY, month INTEGER NOT NULL, day INTEGER NOT NULL, last_year_announced INTEGER)")
+        .execute(&pool)
+        .await
+        .expect("ERROR: Could not complete query.");
+
     let mut client = Client::builder(&token, intents)
-        .event_handler(Handler)
+        .event_handler(Handler{ db: pool.clone() })
         .await
         .expect("Err creating client");
 
